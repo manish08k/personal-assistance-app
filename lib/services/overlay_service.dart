@@ -4,10 +4,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 class OverlayService {
   static const _xKey = 'bubble_x';
   static const _yKey = 'bubble_y';
+  static const _enabledKey = 'bubble_enabled';
 
   static Future<bool> hasPermission() => FlutterOverlayWindow.isPermissionGranted();
 
   static Future<void> requestPermission() => FlutterOverlayWindow.requestPermission();
+
+  static Future<bool> isEnabledPref() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_enabledKey) ?? true;
+  }
+
+  static Future<void> setEnabledPref(bool v) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_enabledKey, v);
+    if (!v) await closeBubble();
+  }
+
+  /// Call this from app lifecycle: shows the bubble the moment the app goes
+  /// to background (so it's there the instant you hit "back"/home), and
+  /// hides it again once you reopen the app. No-op if the user turned the
+  /// bubble off in Settings, or if overlay permission hasn't been granted
+  /// (won't spam the permission prompt from a lifecycle callback).
+  static Future<void> onAppBackgrounded() async {
+    if (!await isEnabledPref()) return;
+    if (!await hasPermission()) return;
+    await showBubble();
+  }
+
+  static Future<void> onAppForegrounded() async {
+    await closeBubble();
+  }
 
   static Future<void> showBubble() async {
     final granted = await hasPermission();

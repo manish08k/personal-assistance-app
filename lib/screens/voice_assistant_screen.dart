@@ -13,14 +13,18 @@ class VoiceAssistantScreen extends ConsumerStatefulWidget {
 class _VoiceAssistantScreenState extends ConsumerState<VoiceAssistantScreen> {
   final _assistant = VoiceAssistantService.instance;
   String _transcript = '';
-  String _lastResponse = "Tap the mic and say something like \"remind me to call mom in 20 minutes\".";
+  String _lastResponse = "Tap the mic, or just say \"Hey Manish\" once it's on.";
   bool _busy = false;
+  String _mode = 'wake';
 
   @override
   void initState() {
     super.initState();
     _assistant.transcriptStream.listen((text) {
       if (mounted) setState(() => _transcript = text);
+    });
+    _assistant.modeStream.listen((mode) {
+      if (mounted) setState(() => _mode = mode);
     });
   }
 
@@ -147,8 +151,23 @@ class _VoiceAssistantScreenState extends ConsumerState<VoiceAssistantScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              on ? 'Listening — say a command' : 'Tap to start the assistant',
+              !on
+                  ? 'Tap to start the assistant'
+                  : (_assistant.wakeWordEnabled
+                      ? (_mode == 'awaiting' ? 'Yes? Go ahead...' : 'Listening for "Hey Manish"')
+                      : 'Listening — say a command'),
               style: const TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Require "Hey Manish"', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Switch(
+                  value: _assistant.wakeWordEnabled,
+                  onChanged: (v) => setState(() => _assistant.setWakeWordEnabled(v)),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             if (_transcript.isNotEmpty)
@@ -181,11 +200,11 @@ class _VoiceAssistantScreenState extends ConsumerState<VoiceAssistantScreen> {
             const Spacer(),
             const Text(
               'Try saying:\n'
-              '"Remind me to call mom in 20 minutes"\n'
-              '"What\'s next?"\n'
-              '"Mark it done"\n'
-              '"Read my notes"\n'
-              '"Stop listening"',
+              '"Hey Manish, remind me to call mom in 20 minutes"\n'
+              '"Hey Manish, what\'s next?"\n'
+              '"Hey Manish, mark it done"\n'
+              '"Hey Manish, read my notes"\n'
+              '"Hey Manish, stop listening"',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_lock_accessibility_description">Lets Swift Reminders detect when a locked app is opened so it can ask for your PIN.</string>
+</resources>
